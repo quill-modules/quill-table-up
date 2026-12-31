@@ -970,6 +970,23 @@ export class TableUp {
       tableBlot.remove();
       return;
     }
+    // Undo can restore cells from a column deleted by another editor. Remove
+    // those exact ranges before filling gaps, or a stale cell can displace
+    // a surviving one and cause its content to be discarded.
+    const existingColIds = new Set(tableColIds);
+    const cleanup = new Delta();
+    let offset = 0;
+    for (const td of tableBlot.descendants(TableCellFormat)) {
+      if (existingColIds.has(td.colId)) continue;
+      const start = this.quill.getIndex(td);
+      const length = td.length();
+      cleanup.retain(start - offset).delete(length);
+      offset = start + length;
+    }
+    if (cleanup.ops.length > 0) {
+      // An API change transforms userOnly history instead of clearing redo.
+      this.quill.updateContents(cleanup, Quill.sources.API);
+    }
     const bodys = tableBlot.getBodys();
     const tableId = tableBlot.tableId;
     for (const body of bodys) {

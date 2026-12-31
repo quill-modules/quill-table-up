@@ -34,6 +34,45 @@ afterEach(() => {
 });
 
 describe('table undo', () => {
+  it('keeps surviving cells when undo restores a row after a remote column removal', async () => {
+    const quill = createQuillWithTableModule('<p><br></p>', {}, { history: { delay: 200, userOnly: true } });
+    const table = quill.getModule(TableUp.moduleName) as TableUp;
+    quill.setContents(createTableDeltaOps(3, 3));
+    await vi.runAllTimersAsync();
+    quill.history.clear();
+
+    table.removeRow(quill.scroll.descendants(TableCellInnerFormat, 0).filter(td => td.rowId === '2'));
+    await vi.runAllTimersAsync();
+
+    // Generate the change in a second editor so only the row deletion is local.
+    const remote = createQuillWithTableModule('<p><br></p>');
+    remote.setContents(quill.getContents());
+    await vi.runAllTimersAsync();
+    const remoteTable = remote.getModule(TableUp.moduleName) as TableUp;
+    remoteTable.removeCol(remote.scroll.descendants(TableCellInnerFormat, 0).filter(td => td.colId === '2'));
+    await vi.runAllTimersAsync();
+    quill.updateContents(quill.getContents().diff(remote.getContents()), Quill.sources.API);
+    await vi.runAllTimersAsync();
+
+    const afterRemoval = quill.getContents();
+    expect(quill.scroll.descendants(TableCellInnerFormat, 0)).toHaveLength(4);
+    quill.history.undo();
+    await vi.runAllTimersAsync();
+    const cells = quill.scroll.descendants(TableCellInnerFormat, 0);
+    expect(cells.map(td => [td.rowId, td.colId, td.domNode.textContent])).toEqual([
+      ['1', '1', '1'],
+      ['1', '3', '3'],
+      ['2', '1', '4'],
+      ['2', '3', '6'],
+      ['3', '1', '7'],
+      ['3', '3', '9'],
+    ]);
+
+    quill.history.redo();
+    await vi.runAllTimersAsync();
+    expect(quill.getContents()).toEqual(afterRemoval);
+  });
+
   it('undo remove column with merged cell and image should keep embed/content/format', async () => {
     const quill = createQuillWithTableModule(`<p><br></p>`);
     const tableModule = quill.getModule(TableUp.moduleName) as TableUp;
