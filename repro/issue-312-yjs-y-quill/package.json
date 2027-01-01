@@ -1,0 +1,18 @@
+{
+  "name": "issue-312-yjs-y-quill-repro",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "vite"
+  },
+  "dependencies": {
+    "quill": "^2.0.3",
+    "quill-table-up": "file://D:\\code\\test\\quill-table-up",
+    "y-quill": "^1.0.0",
+    "yjs": "^13.6.27"
+  },
+  "devDependencies": {
+    "vite": "^7.1.12"
+  }
+}

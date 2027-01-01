@@ -1,0 +1,4 @@
+allowBuilds:
+  esbuild: false
+overrides:
+  quill-table-up: link:../..
